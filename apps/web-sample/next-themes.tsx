@@ -177,3 +177,76 @@ export function Demo() {
 }
 
 export { ThemeProvider, ThemeToggle, themeCss };
+
+/*
+================================================================================
+GIẢI THÍCH TỪNG BƯỚC: DARK <-> LIGHT BIẾN ĐỔI KIỂU GÌ? & THAM SỐ NÀO NHẬN THEME?
+================================================================================
+
+[A] THAM SỐ / BIẾN / HOOK NÀO NHẬN THEME?
+--------------------------------------------------------------------------------
+1. Ở <ThemeProvider> (dòng 114-119):
+   - attribute="class"    -> Bảo next-themes: khi đổi theme thì gắn class="dark"
+                             hoặc class="light" thẳng lên thẻ <html>.
+   - defaultTheme="system"-> Lần đầu user vào web (chưa chọn gì), lấy theme theo
+                             cài đặt hệ điều hành (Windows/Mac/iOS...).
+   - enableSystem         -> Cho phép chế độ "system".
+   - disableTransitionOnChange -> Tạm tắt CSS transition trong lúc đổi để khỏi giật.
+
+2. Ở useTheme() bên trong ThemeToggle (dòng 71):
+   const { theme, resolvedTheme, setTheme } = useTheme();
+   - theme         : Giá trị user đã chọn ("light" | "dark" | "system").
+   - resolvedTheme : Màu THỰC TẾ đang hiển thị ("light" | "dark").
+                     Ví dụ: nếu theme === "system" và máy đang Dark mode
+                     -> resolvedTheme === "dark".
+   - setTheme(val) : Hàm để đổi theme. Nhận vào "light", "dark" hoặc "system".
+                     Gọi xong nó tự lưu vào localStorage và tự sửa class trên <html>.
+
+
+[B] LUỒNG BIẾN ĐỔI TỪNG STEP (VÍ DỤ TỪ LIGHT SANG DARK):
+--------------------------------------------------------------------------------
+Step 1: User bấm nút "Chuyển sang Dark" (dòng 92)
+        -> Chạy: setTheme(isDark ? "light" : "dark")
+        -> Vì đang Light (isDark = false) nên gọi setTheme("dark").
+
+Step 2: next-themes xử lý bên trong
+        -> Lưu theme="dark" vào localStorage.
+        -> Nhờ attribute="class" ở ThemeProvider, nó sửa DOM thật:
+           Trước: <html>
+           Sau:   <html class="dark">
+
+Step 3: CSS tự động đổi giá trị biến (dòng 32-56) — ĐÂY MỚI LÀ CHỖ ĐỔI MÀU
+        -> Khi chưa có class .dark, trình duyệt áp block :root:
+             --background: #ffffff (trắng)
+             --primary:    #18181b (đen)
+        -> Ngay khi <html> có class="dark", block .dark ghi đè lại:
+             --background: #09090b (đen)
+             --primary:    #fafafa (trắng)
+
+Step 4: Tailwind v4 nối biến CSS sang className (dòng 19-30)
+        -> Trong @theme inline có map:
+             --color-primary: var(--primary);
+        -> Khi bạn viết className="bg-primary", Tailwind dịch ra tương đương:
+             background-color: var(--color-primary); -> trỏ tới var(--primary)
+
+Step 5: Giao diện tự đổi màu toàn trang
+        -> React KHÔNG cần re-render lại màu từng thẻ!
+        -> Trình duyệt tự lấy giá trị mới của --primary:
+             Light: bg-primary -> #18181b (đen)
+             Dark:  bg-primary -> #fafafa (trắng)
+        -> Áp dụng tương tự cho bg-background, text-foreground, bg-card,
+           bg-muted, border-border...
+
+Step 6 (Nếu dùng kiểu override riêng bằng `dark:`, dòng 159):
+        -> Dòng @custom-variant dark (&:is(.dark *)); (dòng 17) bảo Tailwind:
+           "Hễ thẻ <html> có class .dark thì kích hoạt mọi class có tiền tố dark:".
+        -> Ví dụ: bg-amber-50 dark:bg-amber-950
+             Light: nền vàng nhạt (amber-50)
+             Dark:  nền vàng đậm (amber-950)
+
+Step 7 (Cái cần tránh — dòng 168):
+        -> bg-white / text-black là màu CỨNG, không trỏ qua var(--...) và
+           cũng không có dark: -> dù <html class="dark"> bật thì vẫn trắng chói.
+================================================================================
+*/
+
