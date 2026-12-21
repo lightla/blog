@@ -1,5 +1,5 @@
 {
-  "name": "blog-temp",
+  "name": "blog",
   "private": true,
   "scripts": {
     "build": "turbo run build",
