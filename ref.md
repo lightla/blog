@@ -32,6 +32,21 @@ Quy chuẩn bắt buộc cho mọi file sample mới để học bản chất nh
 6. **Project tham chiếu**
    - Danh sách project tham chiếu nằm tại global memory (nếu có): `~/.gemini/memories/blog-references/ref.md`
 
+## Sample Project Structure (chuẩn thực tế)
+
+```text
+src/
+├── app/                          # CHỈ file routing của Next.js (page, layout, loading, error, route)
+├── features/
+│   └── <domain>/
+│       ├── components/           # Gom theo tính năng; KHÔNG tách server/ vs client/, KHÔNG dùng _components/ hay .client.tsx
+│       ├── types.ts              # KHÔNG đặt types.ts trong app/
+│       └── queries.ts            # Logic đọc dữ liệu trên server
+├── components/                   # Shared UI dùng chung (layout/, ui/, breadcrumbs.tsx, pagination.tsx...)
+├── lib/                          # DB client, env, helper dùng chung
+└── client/                       # Tầng gọi API phía client (không phải tách server/client component)
+```
+
 ---
 
 ## Danh sách bài tiếp theo

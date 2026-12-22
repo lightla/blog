@@ -21,6 +21,25 @@ CONVENTION CHUẨN CHỐNG LOẠN (REAL-WORLD NEXT.JS APP ROUTER)
   ├── types/                        -> Type/interface dùng chung (KHÔNG đặt `types.ts` trong `app/`)
   └── lib/                          -> Helper, DB client, API wrapper (KHÔNG đặt `utils.ts`/`constants.ts` trong `app/`)
 
+================================================================================
+CẤU TRÚC DỰ ÁN MẪU (ĐÃ ẨN DANH)
+================================================================================
+  src/
+  ├── app/                          # CHỈ file routing của Next.js (page, layout, loading, error, route)
+  ├── features/
+  │   └── <domain>/
+  │       ├── components/           # Gom theo tính năng; KHÔNG tách server/ vs client/, KHÔNG dùng _components/ hay .client.tsx
+  │       ├── types.ts              # KHÔNG đặt types.ts trong app/
+  │       └── queries.ts            # Logic đọc dữ liệu trên server
+  ├── components/                   # Shared UI dùng chung (layout/, ui/, breadcrumbs.tsx, pagination.tsx...)
+  ├── lib/                          # DB client, env, helper dùng chung
+  └── client/                       # Tầng gọi API phía client (không phải tách server/client component)
+
+  Lưu ý:
+  - Không cần nest sâu `A/A.tsx`, `A/B/B.tsx` để thể hiện parent–child.
+  - Quan hệ parent–child được thể hiện qua `import` trong code; chỉ cần nhớ 1 ranh giới:
+    Server import Client OK, Client import Server sẽ kéo Server thành Client (trừ khi truyền qua `children`).
+
 TẠI SAO KHÔNG TÁCH CỨNG `components/server/` vs `components/client/`?
   - Tách theo runtime làm phá vỡ tính gắn kết theo feature (feature cohesion):
     mỗi lần sửa tính năng `posts` bạn phải nhảy qua nhảy lại giữa 2 thư mục khác nhau.
