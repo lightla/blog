@@ -86,15 +86,26 @@ const BlogTemplate = ({
 // ================================================================================
 // [4] src/app/(blog)/posts/[slug]/page.tsx — TRANG ĐỘNG
 //  - URL: /posts/hello-nextjs?tab=comments (KHÔNG có /(blog) trên URL)
-//  - Next.js luôn truyền vào page.tsx 1 object `props` gồm 2 key có sẵn:
-//      * params:       { slug: "hello-nextjs" }   (từ folder [slug]; nếu không có [] thì là {})
-//      * searchParams: { tab: "comments" }        (từ query ?tab=comments; không có query thì là {})
-//  - KHÔNG BẮT BUỘC phải nhận cả 2! Dùng cái nào thì lấy cái đó:
-//      * Không cần gì:        () => ...
-//      * Chỉ cần params:      ({ params }) => ...
-//      * Chỉ cần query:       ({ searchParams }) => ...
-//      * Cần cả 2 (như dưới): ({ params, searchParams }) => ...
-//  - (Lưu ý: trên Next.js 15+, params & searchParams là Promise nên phải `await`.)
+//
+//  1) Next.js luôn truyền vào page.tsx 1 object `props` gồm 2 key:
+//     - params       = các đoạn động [...] trên ĐƯỜNG DẪN (có bao nhiêu [] thì có bấy nhiêu key):
+//         * 1 level: (blog)/posts/[slug]/page.tsx   + /posts/hello
+//                    -> params = { slug: "hello" }
+//         * 2 level: [blog]/note/[note]/page.tsx    + /hello/note/ghi-chu-1
+//                    -> params = { blog: "hello", note: "ghi-chu-1" }
+//         * Không có [] -> params = {}
+//     - searchParams = các cặp key=value SAU DẤU ? trên URL:
+//         * ?tab=comments              -> searchParams = { tab: "comments" }
+//         * ?tab=edit&page=2           -> searchParams = { tab: "edit", page: "2" }
+//         * Không có ?                 -> searchParams = {}
+//
+//  2) KHÔNG BẮT BUỘC phải nhận cả 2! Dùng cái nào thì lấy cái đó:
+//     - Không cần gì:        () => ...
+//     - Chỉ cần params:      ({ params }) => ...
+//     - Chỉ cần query:       ({ searchParams }) => ...
+//     - Cần cả 2 (như dưới): ({ params, searchParams }) => ...
+//
+//  3) Next.js 15+: `params` và `searchParams` là Promise nên trong code thật phải `await params`.
 // ================================================================================
 type PostPageProps = {
   params: { slug: string };
