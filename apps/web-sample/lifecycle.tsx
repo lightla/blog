@@ -196,8 +196,8 @@ export function NextJsInternalFlow() {
         {/* [app/loading.tsx] Chỉ hiện khi BlogLayout đang await hoặc blog/ chưa có loading.tsx */}
         <Suspense fallback={<p>Đang tải trang (root loading.tsx)...</p>}>
           <BlogLayout>
-            {/* [app/blog/template.tsx] (ít dùng) Nằm ngay trong Layout — khác Layout ở chỗ:
-                mỗi lần chuyển trang con (/blog/a -> /blog/b), template REMOUNT lại từ đầu (mất state cũ). */}
+            {/* [app/blog/template.tsx] (95% dự án KHÔNG cần dùng — chỉ dùng khi muốn REMOUNT mỗi lần đổi trang con):
+                vd: retrigger animation fade-in/slide-in, reset sạch state form chung, hoặc chạy lại useEffect log page-view. */}
             {/* [app/blog/error.tsx] Gần BlogDetailPage nhất -> bắt lỗi throw từ Page */}
             {/* [app/blog/loading.tsx] Gần BlogDetailPage nhất -> hiện trước khi Page await */}
             {/* [default.tsx] Chỉ dùng với Parallel Routes (@modal, @sidebar): UI fallback khi slot không khớp URL sau khi F5. */}
