@@ -25,9 +25,12 @@ LƯU Ý QUAN TRỌNG — NEXT.JS FILE CONVENTIONS (auto-matching theo tên file)
                 └── page.tsx       -> URL: /blog/hello  (kế thừa layout/loading/error của blog/)
 
   (Lưu ý:
-    - middleware.ts BẮT BUỘC nằm ngoài app/ (chỉ 1 file duy nhất ở src/middleware.ts).
+    - Next.js CHỈ match file convention bên trong app/ (ngoại lệ duy nhất ở ngoài là src/middleware.ts).
       Muốn chỉ chặn riêng /blog/* thì dùng: export const config = { matcher: ["/blog/:path*"] };
       Bên ngoài app/ KHÔNG có loading.tsx, layout.tsx, error.tsx...
+    - QUY TẮC NÉ NHẦM CHO NGƯỜI ĐỌC:
+        * Trong app/  -> CHỈ để file convention của Next.js (page, layout, loading, error, not-found, route...).
+        * Ngoài app/  -> Toàn bộ code custom (components/, modules/, lib/, types/...). Không bỏ lẫn vào app/.
     - route.ts dùng cho API endpoint, không đặt chung thư mục với page.tsx.
     - Một số file ít dùng hơn: template.tsx, global-error.tsx, default.tsx.)
 */
