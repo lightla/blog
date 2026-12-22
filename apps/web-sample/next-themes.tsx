@@ -9,16 +9,52 @@ import {
 } from "next-themes";
 import React, { useEffect, useState } from "react";
 
-// 1. Định nghĩa màu Light / Dark (CSS Variables) + map sang Tailwind v4 (@theme inline)
-//    - Light: mặc định trong :root (khi <html> KHÔNG có class .dark)
-//    - Dark:  ghi đè trong .dark (khi <html> CÓ class .dark)
-//    - Khi áp vào dự án thật: đặt block này trong globals.css (Tailwind v4 bỏ tailwind.config.js)
+// [BP-1] ĐỊNH NGHĨA MÀU: Tách rõ .light và .dark (không dùng :root mập mờ)
+//  - .light = khi <html> có class="light" | .dark = khi <html> có class="dark"
+//  - @theme inline = cầu nối để Tailwind hiểu bg-primary = var(--primary)
+//  - @custom-variant dark = cho phép viết class dark:... ở từng widget riêng
 const themeCss = `
   @custom-variant dark (&:is(.dark *));
 
+  /*
+    [@theme inline] là từ khóa CỐ ĐỊNH của Tailwind v4
+    Chỉ có 2 dạng hợp lệ:
+      - @theme { ... }        -> sinh biến --color-background vào :root, class trỏ vào var(--color-background)
+      - @theme inline { ... } -> KHÔNG sinh biến trung gian ở :root, nhét THẲNG var(--background) vào class!
+
+    Tại sao đổi theme BẮT BUỘC dùng inline?
+      - Nếu dùng @theme thường:
+          :root { --color-background: var(--background); }  <- CSS chốt giá trị ngay tại :root
+          .bg-background { background-color: var(--color-background); }
+        -> Khi .dark / .sepia đổi --background ở dưới, --color-background trên :root không cập nhật lại.
+      - Khi dùng @theme inline:
+          .bg-background { background-color: var(--background); }  <- đọc TRỰC TIẾP var(--background)
+        -> Hễ .light / .dark / .sepia đổi --background, MỌI thẻ dùng bg-background đổi màu ngay lập tức.
+
+    Công thức sinh class tự động của Tailwind v4:
+      Cứ có --color-<name>: var(--<name>); trong @theme inline thì <name> dùng được cho TẤT CẢ class màu:
+        - bg-<name>          (background-color)     vd: bg-background, bg-my-btn
+        - text-<name>        (color)                vd: text-foreground, text-my-btn
+        - border-<name>      (border-color)         vd: border-border, border-my-btn
+        - ring-<name>        (ring-color)           vd: ring-primary
+        - outline-<name>     (outline-color)        vd: outline-input
+        - divide-<name>      (border của divide-y)  vd: divide-border
+        - shadow-<name>      (box-shadow color)     vd: shadow-primary
+        - placeholder-<name> (placeholder color)    vd: placeholder-muted-foreground
+        - fill-<name> / stroke-<name> (SVG)
+        - from-<name> / via-<name> / to-<name> (gradient)
+        - accent-<name> / caret-<name> (input)
+        - Cộng thêm modifier độ mờ: bg-my-btn/10, border-border/80, text-primary/50...
+
+      Các nhóm khác (cùng công thức --<NHÓM>-<name>):
+        - --font-*    -> font-*     (font chữ)
+        - --radius-*  -> rounded-*  (bo góc)
+        - --text-*    -> text-*     (cỡ chữ)
+        - --spacing-* -> p-*, m-*, gap-* (khoảng cách)
+  */
   @theme inline {
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
+    --color-background: var(--background); /* bg-background -> var(--background) */
+    --color-foreground: var(--foreground); /* text-foreground -> var(--foreground) */
     --color-card: var(--card);
     --color-card-foreground: var(--card-foreground);
     --color-primary: var(--primary);
@@ -27,9 +63,11 @@ const themeCss = `
     --color-muted-foreground: var(--muted-foreground);
     --color-border: var(--border);
     --color-input: var(--input);
+    --color-my-btn: var(--my-btn); /* tự đặt tên bất kỳ -> dùng được bg-my-btn, text-my-btn, border-my-btn */
   }
 
-  :root {
+  :root,
+  .light {
     --background: #ffffff;
     --foreground: #18181b;
     --card: #f4f4f5;
@@ -40,6 +78,7 @@ const themeCss = `
     --muted-foreground: #71717a;
     --border: #e4e4e7;
     --input: #d4d4d8;
+    --my-btn: #0ea5e9;
   }
 
   .dark {
@@ -53,11 +92,26 @@ const themeCss = `
     --muted-foreground: #a1a1aa;
     --border: #27272a;
     --input: #3f3f46;
+    --my-btn: #38bdf8;
+  }
+
+  /* Theme thứ 3: Sepia (vàng dịu mắt) — thêm theme mới KHÔNG cần sửa class của widget */
+  .sepia {
+    --background: #f4ecd8;
+    --foreground: #5b4636;
+    --card: #e9dec4;
+    --card-foreground: #5b4636;
+    --primary: #5b4636;
+    --primary-foreground: #f4ecd8;
+    --muted: #e2d4b5;
+    --muted-foreground: #7c6652;
+    --border: #d3c2a1;
+    --input: #c4b08c;
+    --my-btn: #b45309;
   }
 `;
 
-// 2. Wrapper ThemeProvider (truyền props xuống next-themes)
-//    Cần "use client" vì NextThemesProvider dùng Context, localStorage, window
+// [BP-2] CÔNG TẮC TỔNG: Wrapper gọi next-themes (quản lý state + localStorage + gắn class lên <html>)
 function ThemeProvider({
   children,
   ...props
@@ -65,8 +119,8 @@ function ThemeProvider({
   return <NextThemesProvider {...props}>{children}</NextThemesProvider>;
 }
 
-// 3. Nút đổi theme dùng useTheme() + trick `mounted`
-//    Server không biết theme user -> đợi mount xong mới đọc resolvedTheme để tránh hydration mismatch
+// [BP-3] NÚT BẤM ĐỔI THEME: Gọi setTheme("dark" | "light" | "system")
+//  - `mounted` để tránh lỗi SSR/Client lệch giao diện (hydration mismatch)
 function ThemeToggle() {
   const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -89,10 +143,19 @@ function ThemeToggle() {
     <div className="flex items-center gap-2">
       <button
         type="button"
-        onClick={() => setTheme(isDark ? "light" : "dark")}
+        onClick={() => setTheme(isDark ? "light" : "dark")} // <-- [BP-3a] Trigger: lưu localStorage + gắn/gỡ class="dark" trên <html>
         className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
       >
         {isDark ? "Chuyển sang Light" : "Chuyển sang Dark"}
+      </button>
+
+      {/* Theme thứ 3: Sepia */}
+      <button
+        type="button"
+        onClick={() => setTheme("sepia")}
+        className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground"
+      >
+        Sepia
       </button>
 
       {/* Chọn thẳng chế độ theo hệ điều hành */}
@@ -107,24 +170,25 @@ function ThemeToggle() {
   );
 }
 
-// 4. Demo mở rộng: viết 100% bằng className Tailwind (không dùng inline style)
-//    Lưu ý ở dự án thật: thẻ <html> trong RootLayout cần <html suppressHydrationWarning>
+// [BP-4] CẤU HÌNH PROVIDER: attribute="class" bảo next-themes gắn class .light / .dark / .sepia lên <html>
 export function Demo() {
   return (
     <ThemeProvider
-      attribute="class" // gắn class "dark" lên <html> -> kích hoạt block .dark ở bước 1
-      defaultTheme="system" // lần đầu theo hệ điều hành
-      enableSystem // cho phép chế độ system
-      disableTransitionOnChange // tránh giật CSS transition khi đổi theme
+      attribute="class" // gắn class "light" | "dark" | "sepia" lên <html> -> kích hoạt block tương ứng ở [BP-1]
+      themes={["light", "dark", "sepia"]} // khai báo danh sách theme hỗ trợ
+      defaultTheme="light" // mặc định trỏ thẳng vào .light
+      enableSystem
+      disableTransitionOnChange
     >
-      {/* Khung trang tổng — tự đổi nhờ :root / .dark */}
+      {/* Khung trang tổng — tự đổi nhờ .light / .dark */}
       <div className="space-y-6 bg-background p-6 text-foreground">
         <header className="flex items-center justify-between border-b border-border pb-4">
           <h1 className="text-lg font-bold">Demo Dark Mode toàn trang</h1>
           <ThemeToggle />
         </header>
 
-        {/* TRƯỜNG HỢP A: Dùng semantic token Tailwind (KHUYÊN DÙNG — tự đổi, KHÔNG cần viết dark:) */}
+        {/* [BP-5a] CÁCH 1 (KHUYÊN DÙNG): Dùng tên biến vai trò (bg-card, border-input, bg-primary...)
+            -> KHÔNG cần viết `dark:`. Trình duyệt tự lấy giá trị từ .light hoặc .dark */}
         <section className="space-y-3 rounded-lg border border-border bg-card p-4 text-card-foreground">
           <h2 className="font-semibold">A. Dùng token Tailwind (tự đổi)</h2>
           <p className="text-sm text-muted-foreground">
@@ -154,8 +218,8 @@ export function Demo() {
           </div>
         </section>
 
-        {/* TRƯỜNG HỢP B: Override riêng 1 chỗ bằng prefix `dark:` của Tailwind */}
-        {/* Hoạt động nhờ dòng `@custom-variant dark (&:is(.dark *));` ở bước 1 */}
+        {/* [BP-5b] CÁCH 2 (RIÊNG TỪNG WIDGET): Dùng tiền tố `dark:` của Tailwind
+            -> Nghĩa là: "chỉ áp style này khi thẻ cha <html> có class .dark" */}
         <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
           <h2 className="font-semibold">B. Dùng class dark: (khi cần màu riêng)</h2>
           <p className="text-sm">
@@ -163,8 +227,8 @@ export function Demo() {
           </p>
         </section>
 
-        {/* TRƯỜNG HỢP C: Bẫy hay gặp — ghi màu cứng KHÔNG có dark: */}
-        {/* Khi bật Dark mode, khối này VẪN TRẮNG CHÓI vì không dùng token và cũng không có dark: */}
+        {/* [BP-5c] BẪY HAY GẶP: Màu cứng (bg-white, text-black) không trỏ qua biến và không có dark:
+            -> Bật Dark mode vẫn giữ nguyên màu trắng */}
         <section className="rounded-lg border border-[#b0b0b0] bg-white p-4 text-black">
           <h2 className="font-semibold">C. Màu cứng KHÔNG tự đổi (cần tránh)</h2>
           <p className="text-sm">
@@ -179,74 +243,15 @@ export function Demo() {
 export { ThemeProvider, ThemeToggle, themeCss };
 
 /*
-================================================================================
-GIẢI THÍCH TỪNG BƯỚC: DARK <-> LIGHT BIẾN ĐỔI KIỂU GÌ? & THAM SỐ NÀO NHẬN THEME?
-================================================================================
+TÓM TẮT 1 DÒNG:
+next-themes KHÔNG tự tô màu widget nào cả. Nó chỉ làm đúng 1 việc:
+  [BP-3a] Bấm nút -> gắn/gỡ class="dark" lên thẻ <html> ([BP-4]).
 
-[A] THAM SỐ / BIẾN / HOOK NÀO NHẬN THEME?
---------------------------------------------------------------------------------
-1. Ở <ThemeProvider> (dòng 114-119):
-   - attribute="class"    -> Bảo next-themes: khi đổi theme thì gắn class="dark"
-                             hoặc class="light" thẳng lên thẻ <html>.
-   - defaultTheme="system"-> Lần đầu user vào web (chưa chọn gì), lấy theme theo
-                             cài đặt hệ điều hành (Windows/Mac/iOS...).
-   - enableSystem         -> Cho phép chế độ "system".
-   - disableTransitionOnChange -> Tạm tắt CSS transition trong lúc đổi để khỏi giật.
-
-2. Ở useTheme() bên trong ThemeToggle (dòng 71):
-   const { theme, resolvedTheme, setTheme } = useTheme();
-   - theme         : Giá trị user đã chọn ("light" | "dark" | "system").
-   - resolvedTheme : Màu THỰC TẾ đang hiển thị ("light" | "dark").
-                     Ví dụ: nếu theme === "system" và máy đang Dark mode
-                     -> resolvedTheme === "dark".
-   - setTheme(val) : Hàm để đổi theme. Nhận vào "light", "dark" hoặc "system".
-                     Gọi xong nó tự lưu vào localStorage và tự sửa class trên <html>.
-
-
-[B] LUỒNG BIẾN ĐỔI TỪNG STEP (VÍ DỤ TỪ LIGHT SANG DARK):
---------------------------------------------------------------------------------
-Step 1: User bấm nút "Chuyển sang Dark" (dòng 92)
-        -> Chạy: setTheme(isDark ? "light" : "dark")
-        -> Vì đang Light (isDark = false) nên gọi setTheme("dark").
-
-Step 2: next-themes xử lý bên trong
-        -> Lưu theme="dark" vào localStorage.
-        -> Nhờ attribute="class" ở ThemeProvider, nó sửa DOM thật:
-           Trước: <html>
-           Sau:   <html class="dark">
-
-Step 3: CSS tự động đổi giá trị biến (dòng 32-56) — ĐÂY MỚI LÀ CHỖ ĐỔI MÀU
-        -> Khi chưa có class .dark, trình duyệt áp block :root:
-             --background: #ffffff (trắng)
-             --primary:    #18181b (đen)
-        -> Ngay khi <html> có class="dark", block .dark ghi đè lại:
-             --background: #09090b (đen)
-             --primary:    #fafafa (trắng)
-
-Step 4: Tailwind v4 nối biến CSS sang className (dòng 19-30)
-        -> Trong @theme inline có map:
-             --color-primary: var(--primary);
-        -> Khi bạn viết className="bg-primary", Tailwind dịch ra tương đương:
-             background-color: var(--color-primary); -> trỏ tới var(--primary)
-
-Step 5: Giao diện tự đổi màu toàn trang
-        -> React KHÔNG cần re-render lại màu từng thẻ!
-        -> Trình duyệt tự lấy giá trị mới của --primary:
-             Light: bg-primary -> #18181b (đen)
-             Dark:  bg-primary -> #fafafa (trắng)
-        -> Áp dụng tương tự cho bg-background, text-foreground, bg-card,
-           bg-muted, border-border...
-
-Step 6 (Nếu dùng kiểu override riêng bằng `dark:`, dòng 159):
-        -> Dòng @custom-variant dark (&:is(.dark *)); (dòng 17) bảo Tailwind:
-           "Hễ thẻ <html> có class .dark thì kích hoạt mọi class có tiền tố dark:".
-        -> Ví dụ: bg-amber-50 dark:bg-amber-950
-             Light: nền vàng nhạt (amber-50)
-             Dark:  nền vàng đậm (amber-950)
-
-Step 7 (Cái cần tránh — dòng 168):
-        -> bg-white / text-black là màu CỨNG, không trỏ qua var(--...) và
-           cũng không có dark: -> dù <html class="dark"> bật thì vẫn trắng chói.
-================================================================================
+Việc từng widget (input, button, card...) tự đổi màu nhờ 2 cơ chế CSS:
+  1. [BP-5a] CSS Variables ([BP-1]): widget dùng tên vai trò (--input, --primary...),
+             khi <html> có .dark thì trình duyệt tự lấy giá trị mới trong block .dark.
+  2. [BP-5b] Selector con (`dark:...`): viết `dark:bg-amber-950` cho widget cần style riêng,
+             trình duyệt chỉ áp khi thẻ cha <html> có class .dark.
+  *  [BP-5c] Widget viết màu cứng (bg-white) sẽ không bao giờ đổi.
 */
 
