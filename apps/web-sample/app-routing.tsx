@@ -144,9 +144,10 @@ const BlogNotePage = ({ params, searchParams }: BlogNotePageProps) => {
 };
 
 // ================================================================================
-// [5] MÔ PHỎNG TOÀN BỘ LUỒNG KHI USER VÀO URL: /posts/hello-nextjs?tab=comments
+// [5] MÔ PHỎNG BÊN TRONG NEXT.JS GHÉP CÁC FILE [1]->[4b] LẠI
+//  (Thực tế bạn KHÔNG phải viết hàm này — Next.js tự sinh dựa vào tên file!)
 // ================================================================================
-export default function AppRoutingDemo() {
+export default function NextJsRoutingSimulator() {
   const simulatedUrl = {
     params: { slug: "hello-nextjs" },
     searchParams: { tab: "comments" },
