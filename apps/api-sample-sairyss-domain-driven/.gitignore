@@ -1,0 +1,62 @@
+# Environment variables & secrets / keys
+.env
+.env.*
+!.env.example
+!.env.test
+*.pem
+*.key
+id_ed25519*
+id_rsa*
+*deploy_key*
+
+# Dependencies
+/node_modules
+.node-modules/
+.pnpm-store/
+/package-lock.json
+
+# compiled output & cache
+/dist
+build/
+.turbo/
+.cache/
+tmp/
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+logs
+*.log
+*.pid
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Tests
+/coverage
+/.nyc_output
+
+# IDEs and editors / tools
+.vscode/
+.idea/
+.serena/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+# .vscode/*
+# !.vscode/settings.json
+# !.vscode/tasks.json
+# !.vscode/launch.json
+# !.vscode/extensions.json

@@ -249,9 +249,9 @@ next-themes KHÔNG tự tô màu widget nào cả. Nó chỉ làm đúng 1 việ
 
 Việc từng widget (input, button, card...) tự đổi màu nhờ 2 cơ chế CSS:
   1. [BP-5a] CSS Variables ([BP-1]): widget dùng tên vai trò (--input, --primary...),
-             khi <html> có .dark thì trình duyệt tự lấy giá trị mới trong block .dark.
+            khi <html> có .dark thì trình duyệt tự lấy giá trị mới trong block .dark.
   2. [BP-5b] Selector con (`dark:...`): viết `dark:bg-amber-950` cho widget cần style riêng,
-             trình duyệt chỉ áp khi thẻ cha <html> có class .dark.
+            trình duyệt chỉ áp khi thẻ cha <html> có class .dark.
   *  [BP-5c] Widget viết màu cứng (bg-white) sẽ không bao giờ đổi.
 */
 

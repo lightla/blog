@@ -2,7 +2,7 @@
 PATH: apps/web-sample/server-vs-client.tsx
 CHỦ ĐỀ: Server Component vs Client Component — Convention chuẩn chống loạn & Quy tắc chọn đúng
 
-MỖI `const` BÊN DƯỚI ĐẠI DIỆN CHO 1 FILE THẬT TRONG `src/` (trong dự án thật mỗi file dùng `export default` hoặc `export`).
+MỖI `function` BÊN DƯỚI ĐẠI DIỆN CHO 1 FILE THẬT TRONG `src/` (trong dự án thật mỗi file dùng `export default` hoặc `export`).
 
 ================================================================================
 CONVENTION CHUẨN CHỐNG LOẠN (REAL-WORLD NEXT.JS APP ROUTER)
@@ -22,7 +22,7 @@ CONVENTION CHUẨN CHỐNG LOẠN (REAL-WORLD NEXT.JS APP ROUTER)
   └── lib/                          -> Helper, DB client, API wrapper (KHÔNG đặt `utils.ts`/`constants.ts` trong `app/`)
 
 ================================================================================
-CẤU TRÚC DỰ ÁN MẪU (ĐÃ ẨN DANH)
+CẤU TRÚC DỰ ÁN SAMPLE
 ================================================================================
   src/
   ├── app/                          # CHỈ file routing của Next.js (page, layout, loading, error, route)
@@ -80,42 +80,53 @@ KHI NÀO DÙNG / KHÔNG DÙNG / NÊN DÙNG
 import React, { useEffect, useState } from "react";
 
 // ================================================================================
-// [0] src/types/post.ts — ĐẶT TYPE NGOÀI `app/`
-//  - Không nhét `types.ts` vào bên trong `src/app/`.
+// [1] ENTRY / MÔ PHỎNG NEXT.JS — ROUTE -> PAGE -> COMPONENTS -> DATA -> TYPE
+//  - Đọc từ trên xuống theo đúng luồng gọi (high calls low):
+//    NextJsServerClientSimulator -> PostPageServer -> PostSummary / LikeButton
+//                                -> ClientModal / WindowWidthBadge
+//                                -> fakeGetPostFromDb -> PostData
+//  - Trong dự án thật bạn KHÔNG viết hàm simulator này — Next.js tự render
+//    Server Component `PostPageServer` (async) và gọi thẳng `await fakeGetPostFromDb(slug)`.
 // ================================================================================
-type PostData = {
-  title: string;
-  content: string;
-  initialLikes: number;
-};
+export default function NextJsServerClientSimulator() {
+  const [post, setPost] = useState<PostData | null>(null);
 
-// ================================================================================
-// [0] src/lib/posts.ts — DATA LAYER ĐẶT NGOÀI `app/`
-//  - Trong file thật: có thể đặt `import "server-only";` ở dòng 1
-//    để TypeScript/Next.js báo lỗi ngay nếu Client Component lỡ import file này.
-// ================================================================================
-async function fakeGetPostFromDb(slug: string): Promise<PostData> {
-  return {
-    title: `Bài viết: ${slug}`,
-    content: "Nội dung này được render sẵn trên Server, 0KB JS gửi xuống browser.",
-    initialLikes: 12,
-  };
+  useEffect(() => {
+    fakeGetPostFromDb("server-vs-client").then(setPost);
+  }, []);
+
+  if (!post) {
+    return <p>Đang tải bài viết...</p>;
+  }
+
+  return (
+    <main>
+      <PostPageServer post={post} />
+
+      {/* Pattern children: Server Component <PostSummary /> được bọc bởi Client wrapper */}
+      <ClientModal title="Mở tóm tắt (Client wrapper)">
+        <PostSummary title={post.title} />
+      </ClientModal>
+
+      <WindowWidthBadge />
+    </main>
+  );
 }
 
 // ================================================================================
-// [1] src/app/posts/[slug]/page.tsx — SERVER COMPONENT ORCHESTRATOR (0KB JS)
+// [2] src/app/posts/[slug]/page.tsx — SERVER COMPONENT ORCHESTRATOR (0KB JS)
 //  - URL: /posts/server-vs-client
 //  - Mặc định là Server Component (KHÔNG ghi "use client").
 //  - Vai trò: điều phối lấy dữ liệu trên Server và lắp ghép Server/Client components.
 //  - Đẩy `"use client"` xuống leaf component (<LikeButton />) thay vì gắn lên cả page.
+//  - Trong dự án thật:
+//      async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
+//        const { slug } = await params;
+//        const post = await fakeGetPostFromDb(slug);
+//        return ...;
+//      }
 // ================================================================================
-const PostPageServer = ({ post }: { post: PostData }) => {
-  // Trong dự án thật:
-  //   const PostPage = async ({ params }: { params: Promise<{ slug: string }> }) => {
-  //     const { slug } = await params;
-  //     const post = await fakeGetPostFromDb(slug);
-  //     return ...;
-  //   };
+function PostPageServer({ post }: { post: PostData }) {
   return (
     <article>
       <h1>{post.title}</h1>
@@ -128,31 +139,31 @@ const PostPageServer = ({ post }: { post: PostData }) => {
       <LikeButton initialCount={post.initialLikes} />
     </article>
   );
-};
+}
 
 // ================================================================================
-// [2] src/components/posts/PostSummary.tsx — SERVER COMPONENT
+// [3] src/components/posts/PostSummary.tsx — SERVER COMPONENT
 //  - Trong file thật, có thể thêm dòng 1:
 //      import "server-only";
 //    để compiler tự chặn nếu có Client Component nào lỡ `import PostSummary`.
 //  - Không dùng hook/event/browser API -> không tốn byte JS nào trên client.
 // ================================================================================
-const PostSummary = ({ title }: { title: string }) => {
+function PostSummary({ title }: { title: string }) {
   return (
     <aside>
       <strong>Tóm tắt (Server Component):</strong> {title} — render trên server, 0KB JS.
     </aside>
   );
-};
+}
 
 // ================================================================================
-// [3] src/components/posts/LikeButton.tsx — LEAF CLIENT COMPONENT
+// [4] src/components/posts/LikeButton.tsx — LEAF CLIENT COMPONENT
 //  - Trong file thật, dòng 1 PHẢI là: "use client";
 //  - Dùng `useState` và `onClick` -> bắt buộc là Client Component.
 //  - Props từ Server -> Client PHẢI serialize được (number, string, boolean, plain object/array).
 //    KHÔNG truyền trực tiếp function hoặc class instance từ Server sang Client.
 // ================================================================================
-const LikeButton = ({ initialCount }: { initialCount: number }) => {
+function LikeButton({ initialCount }: { initialCount: number }) {
   const [count, setCount] = useState(initialCount);
 
   return (
@@ -160,23 +171,29 @@ const LikeButton = ({ initialCount }: { initialCount: number }) => {
       Thích ({count})
     </button>
   );
-};
+}
 
 // ================================================================================
-// [4] src/components/posts/ClientModal.tsx — PATTERN `children`
-//  - Trong file thật, dòng 1 PHẢI là: "use client";
+// [5] src/components/posts/ClientModal.tsx — PATTERN `children`
+//  - Trong file thật, dòng 1 PHẢI là: "use client"; -> bản thân ClientModal LUÔN là Client.
 //  - NÊN DÙNG cho Modal, Accordion, Drawer, Tabs cần bọc nội dung render từ Server.
-//  - CẢNH BÁO:
-//      * SAI: ClientModal tự `import PostSummary` trực tiếp -> kéo PostSummary thành Client!
-//      * ĐÚNG: Server page render `<PostSummary />` trước rồi truyền vào `children`.
+//  - QUY TẮC CỐT LÕI: "Ai `import` / gọi thì mới tính side effect lên nó" (KHÔNG tính theo bọc JSX):
+//      * SAI  — ClientModal.tsx tự `import PostSummary`:
+//               page.tsx (Server) -> ClientModal (Client) -> PostSummary (BỊ KÉO THÀNH CLIENT!)
+//      * ĐÚNG — page.tsx (Server) truyền <PostSummary /> qua `children`:
+//               page.tsx (Server) -> ClientModal (Client)      [luôn là Client]
+//               page.tsx (Server) -> PostSummary (Server)      [giữ nguyên Server, 0KB JS]
+//      * LƯU Ý — Nếu <ClientModal><PostSummary /></ClientModal> được viết trong 1 file
+//               `"use client"` khác (vd: OtherClient.tsx), thì `PostSummary` vẫn bị kéo
+//               thành Client vì file gọi/import nó là Client.
 // ================================================================================
-const ClientModal = ({
+function ClientModal({
   title,
   children,
 }: {
   title: string;
   children: React.ReactNode;
-}) => {
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -187,16 +204,16 @@ const ClientModal = ({
       {open && <div>{children}</div>}
     </div>
   );
-};
+}
 
 // ================================================================================
-// [5] src/components/posts/WindowWidthBadge.tsx — ĐỌC `window` AN TOÀN
+// [6] src/components/posts/WindowWidthBadge.tsx — ĐỌC `window` AN TOÀN
 //  - Trong file thật, dòng 1 PHẢI là: "use client";
 //  - Kể cả Client Component, Next.js vẫn pre-render HTML lần đầu trên Server
 //    -> lúc đó chưa có `window` / `document` / `localStorage`.
 //  - Cách đúng: khởi tạo state an toàn (`null`), chỉ đọc `window` trong `useEffect`.
 // ================================================================================
-const WindowWidthBadge = () => {
+function WindowWidthBadge() {
   const [width, setWidth] = useState<number | null>(null);
 
   useEffect(() => {
@@ -204,10 +221,33 @@ const WindowWidthBadge = () => {
   }, []);
 
   return <p>Độ rộng màn hình: {width === null ? "Đang đo..." : `${width}px`}</p>;
+}
+
+// ================================================================================
+// [7] src/lib/posts.ts — DATA LAYER ĐẶT NGOÀI `app/`
+//  - Trong file thật: có thể đặt `import "server-only";` ở dòng 1
+//    để TypeScript/Next.js báo lỗi ngay nếu Client Component lỡ import file này.
+// ================================================================================
+async function fakeGetPostFromDb(slug: string): Promise<PostData> {
+  return {
+    title: `Bài viết: ${slug}`,
+    content: "Nội dung này được render sẵn trên Server, 0KB JS gửi xuống browser.",
+    initialLikes: 12,
+  };
+}
+
+// ================================================================================
+// [8] src/types/post.ts — ĐẶT TYPE NGOÀI `app/`
+//  - Không nhét `types.ts` vào bên trong `src/app/`.
+// ================================================================================
+type PostData = {
+  title: string;
+  content: string;
+  initialLikes: number;
 };
 
 // ================================================================================
-// [6] 3 LỖI PHỔ BIẾN NHẤT & CÁCH SỬA (Minh họa bằng comment để file luôn compile sạch)
+// [9] 3 LỖI PHỔ BIẾN NHẤT & CÁCH SỬA (Minh họa bằng comment để file luôn compile sạch)
 //
 //  Lỗi 1 — Dùng `useState` trong Server Component (quên "use client"):
 //    export default function Page() {
@@ -221,7 +261,7 @@ const WindowWidthBadge = () => {
 //      return <button onClick={() => alert("Hi")}>Bấm</button>; // ❌ Build error!
 //    }
 //    Vì sao: Function event handler không thể serialize gửi từ Server xuống Client.
-//    Sửa: Đưa nút bấm vào leaf Client Component (như [3] `LikeButton.tsx`).
+//    Sửa: Đưa nút bấm vào leaf Client Component (như [4] `LikeButton.tsx`).
 //
 //  Lỗi 3 — Đọc `window` trực tiếp trong thân component (kể cả đã có "use client"):
 //    "use client";
@@ -229,33 +269,8 @@ const WindowWidthBadge = () => {
 //      return <p>{window.innerWidth}</p>; // ❌ ReferenceError: window is not defined
 //    }
 //    Vì sao: Lần pre-render đầu vẫn chạy trên Server nơi không tồn tại `window`.
-//    Sửa: Đưa việc đọc `window` vào `useEffect` (như [5] `WindowWidthBadge.tsx`).
+//    Sửa: Đưa việc đọc `window` vào `useEffect` (như [6] `WindowWidthBadge.tsx`).
 // ================================================================================
-
-// ================================================================================
-// [7] MÔ PHỎNG NEXT.JS GHÉP SERVER & CLIENT COMPONENTS [1]->[5]
-//  (Trong dự án thật bạn KHÔNG viết hàm này — Next.js tự quản lý ranh giới Server/Client)
-// ================================================================================
-export default function NextJsServerClientSimulator() {
-  const samplePost: PostData = {
-    title: "Bài viết: server-vs-client",
-    content: "Nội dung này được render sẵn trên Server, 0KB JS gửi xuống browser.",
-    initialLikes: 12,
-  };
-
-  return (
-    <main>
-      <PostPageServer post={samplePost} />
-
-      {/* Pattern children: Server Component <PostSummary /> được bọc bởi Client wrapper */}
-      <ClientModal title="Mở tóm tắt (Client wrapper)">
-        <PostSummary title={samplePost.title} />
-      </ClientModal>
-
-      <WindowWidthBadge />
-    </main>
-  );
-}
 
 export {
   PostPageServer,
