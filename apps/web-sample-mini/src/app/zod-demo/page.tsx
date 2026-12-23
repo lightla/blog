@@ -17,6 +17,7 @@ export default function ZodDemoPage() {
 
     const parsed = createPostSchema.safeParse({ title, content });
     if (!parsed.success) {
+      console.log(parsed);
       setErrors(parsed.error.flatten().fieldErrors);
       return;
     }
