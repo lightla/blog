@@ -16,6 +16,7 @@ export default function HomePage() {
         <li><Link href="/lesson-02" className="text-blue-400">Lesson 02</Link></li>
         <li><Link href="/lesson-04" className="text-blue-400">Lesson 04</Link></li>
         <li><Link href="/lesson-05" className="text-blue-400">Lesson 05</Link></li>
+        <li><Link href="/lesson-06" className="text-blue-400">Lesson 06</Link></li>
       </ul>
     </main>
   );
