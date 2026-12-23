@@ -251,6 +251,49 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  apps/web-sample-mini:
+    dependencies:
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
+      cn:
+        specifier: ^0.5.2
+        version: 0.5.2
+      next:
+        specifier: ^15.3.3
+        version: 15.5.31(@babel/core@7.29.21(supports-color@8.1.1))(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next-themes:
+        specifier: ^0.4.6
+        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../../packages/typescript-config
+      '@tailwindcss/postcss':
+        specifier: ^4.1.8
+        version: 4.3.5
+      '@types/node':
+        specifier: ^22.15.0
+        version: 22.20.8
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.1.0
+        version: 19.3.0(@types/react@19.3.4)
+      tailwindcss:
+        specifier: ^4.1.8
+        version: 4.3.5
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   packages/shared:
     devDependencies:
       '@repo/typescript-config':

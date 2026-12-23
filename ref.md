@@ -52,7 +52,6 @@ src/
 ## Danh sách bài tiếp theo
 
 
-data-fetching.tsx — fetch trong Server Component, caching (force-cache vs no-store vs revalidate), loading/error boundary (loading.tsx, error.tsx, not-found.tsx).
 link-image-font.tsx — next/link (prefetch), next/image (tối ưu ảnh), next/font (tải font không bị giật layout).
 metadata-seo.tsx — metadata tĩnh vs generateMetadata() động cho từng bài blog, OpenGraph.
 api-route-and-action.tsx — Route Handler (route.ts) vs Server Action ("use server"), khi nào dùng cái nào (ví dụ form comment / like bài viết).
