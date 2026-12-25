@@ -26,6 +26,8 @@ Mở trình duyệt tại `http://localhost:3001`.
 | 08 | [lesson-08-template-effect.md](./lesson-08-template-effect.md) | `template.tsx` vs `layout.tsx`, hiệu ứng fade-in & tuyết rơi nhẹ mỗi lần chuyển route | Mở rộng App Router |
 | 09 | [lesson-09-shadcn-button-variants.md](./lesson-09-shadcn-button-variants.md) | Pattern `shadcn/ui` chuẩn: `cn` (`clsx` + `tailwind-merge`), `cva`, `Button` variants | Mở rộng UI |
 | 10 | [lesson-10-zod-validation.md](./lesson-10-zod-validation.md) | Schema dùng chung với `zod`, API Route `GET`/`POST` (`safeParse`) và client form | Mở rộng Validation |
+| 10.1 | [lesson-10.1-zod-react-hook-form.md](./lesson-10.1-zod-react-hook-form.md) | Kết hợp `zod` + `react-hook-form` (`zodResolver`, `Controller`, `refine`/`superRefine`, `setError`) | Mở rộng Validation |
+| 10.2 | [lesson-10.2-compare-form-approaches.md](./lesson-10.2-compare-form-approaches.md) | So sánh 3 cách làm form (`useState` + `safeParse` vs `useForm` vs `FormProvider` + component tự bọc) & phân biệt `shadcn/ui` | Mở rộng Validation |
 | 11 | [lesson-11-openapi-swagger.md](./lesson-11-openapi-swagger.md) | Đặc tả OpenAPI 3.1 tại `/api/openapi` và Swagger UI tại `/docs` | Mở rộng API Docs |
 
 ## Cách học hiệu quả
